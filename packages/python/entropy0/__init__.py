@@ -16,14 +16,17 @@ Quick start::
 """
 
 from .client import AsyncEntropy0Client, Entropy0Client
-from .exceptions import APIError, AuthenticationError, Entropy0Error, RateLimitError
+from .exceptions import APIError, AuthenticationError, BlockedByEntropy0Error, Entropy0Error, RateLimitError
 from .models import SAFE_ACTIONS, Action, DecisionResult, Scores, TemporalState
+from .transport import AsyncEntropy0Transport, Entropy0Transport
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 
 __all__ = [
     "Entropy0Client",
     "AsyncEntropy0Client",
+    "Entropy0Transport",
+    "AsyncEntropy0Transport",
     "DecisionResult",
     "Scores",
     "TemporalState",
@@ -33,4 +36,5 @@ __all__ = [
     "AuthenticationError",
     "RateLimitError",
     "APIError",
+    "BlockedByEntropy0Error",
 ]
