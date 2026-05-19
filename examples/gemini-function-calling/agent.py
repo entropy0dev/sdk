@@ -18,13 +18,11 @@ import json
 import requests
 import google.generativeai as genai
 from google.generativeai.types import FunctionDeclaration, Tool, content_types
+from entropy0 import Entropy0Client, APIError, SAFE_ACTIONS
 
-ENTROPY0_API_KEY = os.environ["ENTROPY0_API_KEY"]
-ENTROPY0_BASE    = "https://entropy0.ai/api"
+_entropy0 = Entropy0Client()
 
 genai.configure(api_key=os.environ["GEMINI_API_KEY"])
-
-SAFE_ACTIONS = {"proceed", "proceed_with_caution"}
 
 # ── Function declarations ──────────────────────────────────────────────────────
 
@@ -82,26 +80,17 @@ def run_tool(name: str, args: dict) -> str:
     if name == "entropy0_decide":
         url  = args["url"]
         kind = args.get("interaction_kind", "fetch")
-        target_type = "url" if url.startswith("http") else "domain"
-        resp = requests.post(
-            f"{ENTROPY0_BASE}/v1/decide",
-            headers={"X-API-Key": ENTROPY0_API_KEY, "Content-Type": "application/json"},
-            json={
-                "target":      {"type": target_type, "value": url},
-                "interaction": {"kind": kind, "mode": "read_only", "sensitivity": "medium"},
-                "policy":      {"profile": "balanced"},
-            },
-            timeout=15,
-        )
-        resp.raise_for_status()
-        data = resp.json()
-        return json.dumps({
-            "recommended_action":    data["decision"]["recommended_action"],
-            "action_confidence":     data["decision"]["action_confidence"],
-            "scores": {k: v["score"] for k, v in data["scores"].items()},
-            "reason_codes":          data["decision"]["reason_codes"],
-            "plain_english_summary": data.get("temporal_state", {}).get("plain_english_summary", ""),
-        })
+        try:
+            result = _entropy0.decide(url, interaction_kind=kind)
+            return json.dumps({
+                "recommended_action":    result.action,
+                "action_confidence":     result.action_confidence,
+                "scores":                {"trust": result.scores.trust, "threat": result.scores.threat, "deviation": result.scores.deviation},
+                "reason_codes":          result.reason_codes,
+                "plain_english_summary": result.temporal_state.plain_english_summary if result.temporal_state else "",
+            })
+        except APIError as e:
+            return json.dumps({"error": f"API {e.status_code}", "recommended_action": "sandbox"})
 
     if name == "fetch_url":
         resp = requests.get(args["url"], timeout=15, headers={"User-Agent": "entropy0-agent/1.0"})

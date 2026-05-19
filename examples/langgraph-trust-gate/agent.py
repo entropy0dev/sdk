@@ -29,7 +29,6 @@ Run (bring your own URLs — skip search):
 """
 
 import argparse
-import os
 import re
 import sys
 import httpx
@@ -40,11 +39,11 @@ from langgraph.graph import StateGraph, END
 from langchain_anthropic import ChatAnthropic
 from langchain_community.utilities import DuckDuckGoSearchAPIWrapper
 from langsmith import traceable
+from entropy0 import Entropy0Client
 
 load_dotenv()
 
-ENTROPY0_BASE = os.getenv("ENTROPY0_API_URL", "https://entropy0.ai/api")
-ENTROPY0_KEY  = os.environ["ENTROPY0_API_KEY"]
+_entropy0 = Entropy0Client()
 
 # Known user-generated content platforms — platform trust != content trust
 UGC_DOMAINS = {
@@ -176,53 +175,19 @@ class ResearchState(TypedDict):
 
 # ── Entropy0 ──────────────────────────────────────────────────────────────────
 
-def _extract_hostname(url: str) -> str:
-    """Extract bare hostname from a full URL for use as a domain target."""
-    import re
-    m = re.match(r"https?://([^/?#]+)", url)
-    return m.group(1).lower() if m else url.lower()
-
-
 def check_url(url: str) -> dict:
     """
-    Call Entropy0 /v1/decide for a single URL.
-
+    Call Entropy0 /v1/decide for a single URL via the SDK.
     Uses target.type="domain" (works on all plans including Developer/free).
-    The hostname is extracted from the URL; full URL-path context requires
-    target.type="url" which is available on Team+ plans.
-
-    Returns a dict with:
-      action              — proceed / proceed_with_caution / sandbox / deny / unverified
-      trust_reason_codes  — positive trust signals from the API
-      decision_reason_codes — why the gate decision was made (may differ for UGC)
     Never throws.
     """
     try:
-        domain = _extract_hostname(url)
-        r = httpx.post(
-            f"{ENTROPY0_BASE}/v1/decide",
-            headers={"X-API-Key": ENTROPY0_KEY},
-            json={
-                "target":      {"type": "domain", "value": domain},
-                "interaction": {"kind": "fetch", "mode": "read_only", "sensitivity": "medium"},
-                "policy":      {"profile": "balanced"},
-                "options":     {"include_evidence": False},
-            },
-            timeout=10,
-        )
-        if not r.is_success:
-            return {
-                "url": url, "action": "unverified",
-                "trust_reason_codes": [], "decision_reason_codes": ["API_ERROR"],
-                "error": f"HTTP {r.status_code}",
-            }
-
-        d           = r.json()
-        action      = d["decision"]["recommended_action"]
-        trust_codes = d["decision"]["reason_codes"]
-        trust       = d["scores"]["trust"]["score"]
-        threat      = d["scores"]["threat"]["score"]
-        dev         = d["scores"]["deviation"]["score"]
+        result      = _entropy0.decide(url)
+        action      = result.action
+        trust_codes = result.reason_codes
+        trust       = result.scores.trust
+        threat      = result.scores.threat
+        dev         = result.scores.deviation
 
         # Separate trust signal from decision rationale.
         # Case 1 — UGC: platform trust ≠ content trust.

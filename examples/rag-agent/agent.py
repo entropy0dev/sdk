@@ -14,24 +14,15 @@ Usage:
     python agent.py
 """
 
-import os
-import re
 import json
 import httpx
 from langchain_openai import ChatOpenAI
 from langchain_core.tools import tool
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain.agents import create_tool_calling_agent, AgentExecutor
+from entropy0 import Entropy0Client, APIError
 
-ENTROPY0_API_KEY = os.environ["ENTROPY0_API_KEY"]
-ENTROPY0_BASE    = os.getenv("ENTROPY0_API_URL", "https://entropy0.ai/api")
-
-SAFE_ACTIONS = {"proceed", "proceed_with_caution"}
-
-
-def _extract_hostname(url: str) -> str:
-    m = re.match(r"https?://([^/?#]+)", url)
-    return m.group(1).lower() if m else url.lower()
+_entropy0 = Entropy0Client()
 
 
 # ── Tools ──────────────────────────────────────────────────────────────────────
@@ -52,30 +43,17 @@ def entropy0_decide(url: str) -> str:
     If recommended_action is 'sandbox', 'escalate_to_human', or 'deny',
     do NOT call fetch_url. Report the action and reason_codes to the user.
     """
-    domain = _extract_hostname(url)
     try:
-        r = httpx.post(
-            f"{ENTROPY0_BASE}/v1/decide",
-            headers={"X-API-Key": ENTROPY0_API_KEY, "Content-Type": "application/json"},
-            json={
-                "target":      {"type": "domain", "value": domain},
-                "interaction": {"kind": "fetch", "mode": "read_only", "sensitivity": "medium"},
-                "policy":      {"profile": "balanced"},
-                "options":     {"include_evidence": False},
-            },
-            timeout=12,
-        )
-        r.raise_for_status()
-        d = r.json()
+        result = _entropy0.decide(url)
         return json.dumps({
-            "recommended_action":    d["decision"]["recommended_action"],
-            "action_confidence":     d["decision"]["action_confidence"],
-            "scores": {k: v["score"] for k, v in d["scores"].items()},
-            "reason_codes":          d["decision"]["reason_codes"],
-            "plain_english_summary": d.get("temporal_state", {}).get("plain_english_summary", ""),
+            "recommended_action":    result.action,
+            "action_confidence":     result.action_confidence,
+            "scores":                {"trust": result.scores.trust, "threat": result.scores.threat, "deviation": result.scores.deviation},
+            "reason_codes":          result.reason_codes,
+            "plain_english_summary": result.temporal_state.plain_english_summary if result.temporal_state else "",
         })
-    except httpx.HTTPStatusError as e:
-        return json.dumps({"error": f"API {e.response.status_code}", "recommended_action": "sandbox"})
+    except APIError as e:
+        return json.dumps({"error": f"API {e.status_code}", "recommended_action": "sandbox"})
     except Exception as e:
         return json.dumps({"error": str(e)[:120], "recommended_action": "sandbox"})
 

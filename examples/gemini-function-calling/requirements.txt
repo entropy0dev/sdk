@@ -1,2 +1,3 @@
+entropy0>=0.1.0
 google-generativeai>=0.8.0
 requests>=2.31.0
