@@ -1,6 +1,6 @@
 # entropy0
 
-Python SDK for [Entropy0](https://entropy0.ai) — source trust and URL safety for AI agents.
+Python SDK for [Entropy0](https://entropy0.ai) — pre-ingestion source trust for AI agents.
 
 ```bash
 pip install entropy0
@@ -8,7 +8,7 @@ pip install entropy0
 
 ## What it does
 
-Entropy0 evaluates source-level infrastructure signals before an agent fetches an external URL. One call before `requests.get()` or `httpx.get()` tells you whether the source is safe to interact with.
+Entropy0 evaluates source-level infrastructure signals before an agent fetches an external URL. One call before `requests.get()` or `httpx.get()` returns whether the source is allowed to fetch under your selected policy.
 
 ## Quick start
 
@@ -21,12 +21,12 @@ client = Entropy0Client()  # reads ENTROPY0_API_KEY from env
 result = client.decide("github.com")
 print(result.action)          # "proceed"
 print(result.scores.trust)    # 96
-print(result.is_safe)         # True
+print(result.should_fetch)    # True
 
 result = client.decide("githvb.com")
 print(result.action)          # "deny"
 print(result.reason_codes)    # ["BRAND_MISMATCH", "NEWLY_REGISTERED_DOMAIN"]
-print(result.is_safe)         # False
+print(result.should_fetch)    # False
 ```
 
 Get an API key at [entropy0.ai/signup](https://entropy0.ai/signup). The Developer plan is free.
@@ -41,7 +41,12 @@ Get an API key at [entropy0.ai/signup](https://entropy0.ai/signup). The Develope
 | `escalate_to_human` | Ambiguous or high-risk; request human review |
 | `deny` | Infrastructure posture is inconsistent with safe automated interaction |
 
-`result.is_safe` is `True` for `proceed` and `proceed_with_caution`.
+`result.should_fetch` is `True` for `proceed` and `proceed_with_caution`.
+`result.is_allowed` and `result.is_safe` are aliases for the same check.
+
+> `should_fetch` / `is_allowed` / `is_safe` reflect whether the recommended action
+> allows automated fetch under the selected policy. They are not a guarantee that
+> the source or page content is safe.
 
 ## Usage
 
@@ -52,7 +57,7 @@ from entropy0 import Entropy0Client
 
 with Entropy0Client(api_key="sk_ent0_...") as client:
     result = client.decide("example.com")
-    if result.is_safe:
+    if result.should_fetch:
         # fetch the URL
         ...
     else:

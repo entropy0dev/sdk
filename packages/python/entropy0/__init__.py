@@ -19,7 +19,7 @@ from .client import AsyncEntropy0Client, Entropy0Client
 from .exceptions import APIError, AuthenticationError, Entropy0Error, RateLimitError
 from .models import SAFE_ACTIONS, Action, DecisionResult, Scores, TemporalState
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "Entropy0Client",

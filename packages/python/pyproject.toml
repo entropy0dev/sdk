@@ -4,12 +4,12 @@ build-backend = "hatchling.build"
 
 [project]
 name = "entropy0"
-version = "0.1.0"
-description = "Entropy0 Python SDK — source trust and URL safety for AI agents"
+version = "0.1.1"
+description = "Entropy0 Python SDK — pre-ingestion source trust for AI agents"
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Entropy0", email = "dev@entropy0.ai" }]
-keywords = ["ai-agents", "url-safety", "trust", "domain-intelligence", "guardrail", "rag", "llm"]
+keywords = ["source-trust", "pre-ingestion", "ai-agents", "rag", "llm", "trust", "domain-intelligence", "guardrail"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",

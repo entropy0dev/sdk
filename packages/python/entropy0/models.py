@@ -55,9 +55,29 @@ class DecisionResult:
     raw: dict[str, Any] = field(repr=False)
 
     @property
-    def is_safe(self) -> bool:
-        """True when action is 'proceed' or 'proceed_with_caution'."""
+    def should_fetch(self) -> bool:
+        """True when the recommended action allows automated fetch.
+
+        Specifically: action is 'proceed' or 'proceed_with_caution'.
+        This reflects source-level infrastructure signals under the selected
+        policy — it is not a guarantee that the page content is safe.
+        """
         return self.action in SAFE_ACTIONS
+
+    @property
+    def is_allowed(self) -> bool:
+        """Alias for should_fetch."""
+        return self.should_fetch
+
+    @property
+    def is_safe(self) -> bool:
+        """Alias for should_fetch.
+
+        Note: 'safe' here means the action allows automated fetch under the
+        selected policy, not that the source or page content is safe.
+        Use should_fetch or is_allowed for clearer intent.
+        """
+        return self.should_fetch
 
     @classmethod
     def _from_response(cls, data: dict[str, Any], target_value: str) -> DecisionResult:
