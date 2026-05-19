@@ -1,0 +1,42 @@
+{
+  "name": "entropy0",
+  "version": "0.1.0",
+  "description": "Entropy0 Node.js SDK — pre-fetch source trust for AI agents and pipelines",
+  "main": "dist/index.js",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "README.md"],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm,cjs --dts --outDir dist --clean",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "source-trust", "pre-ingestion", "ai-agents", "rag", "llm",
+    "trust", "domain-intelligence", "guardrail", "security"
+  ],
+  "author": "Entropy0 <dev@entropy0.ai>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/entropy0dev/sdk"
+  },
+  "homepage": "https://entropy0.ai/docs",
+  "bugs": {
+    "url": "https://github.com/entropy0dev/sdk/issues"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "tsup": "^8.5.1",
+    "typescript": "^5.0.0"
+  }
+}
