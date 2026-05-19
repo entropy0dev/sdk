@@ -176,9 +176,20 @@ class ResearchState(TypedDict):
 
 # ── Entropy0 ──────────────────────────────────────────────────────────────────
 
+def _extract_hostname(url: str) -> str:
+    """Extract bare hostname from a full URL for use as a domain target."""
+    import re
+    m = re.match(r"https?://([^/?#]+)", url)
+    return m.group(1).lower() if m else url.lower()
+
+
 def check_url(url: str) -> dict:
     """
     Call Entropy0 /v1/decide for a single URL.
+
+    Uses target.type="domain" (works on all plans including Developer/free).
+    The hostname is extracted from the URL; full URL-path context requires
+    target.type="url" which is available on Team+ plans.
 
     Returns a dict with:
       action              — proceed / proceed_with_caution / sandbox / deny / unverified
@@ -187,11 +198,12 @@ def check_url(url: str) -> dict:
     Never throws.
     """
     try:
+        domain = _extract_hostname(url)
         r = httpx.post(
             f"{ENTROPY0_BASE}/v1/decide",
             headers={"X-API-Key": ENTROPY0_KEY},
             json={
-                "target":      {"type": "url", "value": url},
+                "target":      {"type": "domain", "value": domain},
                 "interaction": {"kind": "fetch", "mode": "read_only", "sensitivity": "medium"},
                 "policy":      {"profile": "balanced"},
                 "options":     {"include_evidence": False},
@@ -367,7 +379,7 @@ def fetch_node(state: ResearchState) -> dict:
 
 @traceable(name="synthesize")
 def synthesize_node(state: ResearchState) -> dict:
-    llm = ChatAnthropic(model="claude-sonnet-4-6", max_tokens=1024)
+    llm = ChatAnthropic(model="claude-sonnet-4-6", max_tokens=2048)
 
     gate_summary = (
         f"{len(state['approved'])} sources cleared the Entropy0 trust gate "

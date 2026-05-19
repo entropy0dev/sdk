@@ -187,6 +187,10 @@ for url in state["urls"]:
 
 `check_url` never throws — it returns `action: unverified` on any error so the agent degrades gracefully when the trust API is unavailable.
 
+### Plan note
+
+`check_url()` uses `target.type="domain"` (extracts the hostname from the full URL). This works on all plans including Developer (free). If you're on a Team+ plan and want path/query context included in the evaluation, change the target to `{"type": "url", "value": url}`.
+
 ### Trust signals vs sandbox reason
 
 For sandboxed domains, reason codes are split:
