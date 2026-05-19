@@ -1,0 +1,55 @@
+{
+  "name": "@entropy0/mcp",
+  "version": "0.1.1",
+  "description": "Entropy0 MCP server — source trust and URL safety tools for AI agents",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js",
+    "./server": "./dist/server.js"
+  },
+  "bin": {
+    "entropy0-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "cross-env NODE_OPTIONS=--max-old-space-size=4096 tsup src/index.ts src/server.ts --format cjs --dts --outDir dist --clean",
+    "dev": "tsx src/index.ts"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "entropy0",
+    "trust",
+    "ai-agents",
+    "url-safety",
+    "domain-intelligence",
+    "guardrail"
+  ],
+  "author": "Entropy0 <dev@entropy0.ai>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/entropy0dev/sdk"
+  },
+  "homepage": "https://entropy0.ai/docs",
+  "bugs": {
+    "url": "https://github.com/entropy0dev/sdk/issues"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "cross-env": "^10.1.0",
+    "tsup": "^8.5.1",
+    "tsx": "^4.0.0",
+    "typescript": "^5.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
