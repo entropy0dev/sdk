@@ -9,6 +9,29 @@ export type RecommendedAction =
   | "escalate_to_human"
   | "deny";
 
+export interface TemporalState {
+  state_key:               string;
+  state_hash:              string;
+  state_label:             string;
+  previous_state_key:      string | null;
+  previous_state_hash:     string | null;
+  previous_state_label:    string | null;
+  is_first_observation:    boolean;
+  observation_count:       number;
+  days_since_last:         number | null;
+  last_seen_at:            string | null;
+  is_self_transition:      boolean;
+  transition_key:          string | null;
+  transition_prob:         number | null;
+  transition_source:       "observed" | "global_prior";
+  risk_multiplier:         number;
+  changed_quickly:         boolean;
+  how_fresh_is_this:       number;
+  cohort_match_percentile: number | null;
+  plain_english_summary:   string;
+  explanation:             string;
+}
+
 export interface DecisionResult {
   request_id: string;
   version: string;
@@ -55,6 +78,9 @@ export interface DecisionResult {
     highlights_truncated: boolean;
     source_count: number;
   };
+  /** Present on every response. Tracks how this domain's trust state has
+   *  changed across your scans — stable, drifting, or newly observed. */
+  temporal_state?: TemporalState;
   validity: {
     evaluated_at: string;
     valid_until: string;
