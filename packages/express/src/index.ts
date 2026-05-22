@@ -1,4 +1,7 @@
 import type { Request, Response, NextFunction } from "express";
+import type { IdentityAssessment } from "./identity";
+
+export type { IdentityAssessment, IdentityPosture, ProvenanceEvidence, ProvenanceEvidenceType, ProvenancePolarity, EvidenceStrength, SourceReliability } from "./identity";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -81,6 +84,10 @@ export interface DecisionResult {
   /** Present on every response. Tracks how this domain's trust state has
    *  changed across your scans — stable, drifting, or newly observed. */
   temporal_state?: TemporalState;
+  /** Present when the engine detects or evaluates an entity relationship.
+   *  Summarises evidence for or against the domain's claimed identity.
+   *  Not a verdict — read posture + confidence + analyst_note together. */
+  identity_assessment?: IdentityAssessment;
   validity: {
     evaluated_at: string;
     valid_until: string;

@@ -27,6 +27,46 @@ export type FetchPolicy = {
   content_treatment: "trusted" | "cautious" | "untrusted" | "blocked" | "platform_trusted_content_unverified";
 };
 
+export type ProvenanceEvidenceType =
+  | "canonical_link"
+  | "verified_social_link"
+  | "dns_nameserver"
+  | "asn_match"
+  | "certificate_org"
+  | "certificate_history"
+  | "redirect_chain"
+  | "rdap_registrant"
+  | "historical_consistency"
+  | "known_product_reference";
+
+export type ProvenanceEvidence = {
+  evidence_type:      ProvenanceEvidenceType;
+  polarity:           "supports" | "weakens" | "conflicts" | "neutral";
+  strength:           "weak" | "medium" | "strong";
+  detail:             string;
+  observed_at:        string;
+  source_reliability: "low" | "medium" | "high";
+};
+
+export type IdentityPosture =
+  | "canonical_entity_domain"
+  | "strongly_supported_entity_domain"
+  | "likely_authorized_or_delegated"
+  | "claim_detected_provenance_incomplete"
+  | "claim_conflicts_with_infrastructure"
+  | "possible_impersonation"
+  | "no_identity_claim_detected";
+
+export type IdentityAssessment = {
+  claimed_entity:       string | null;
+  posture:              IdentityPosture;
+  confidence:           "low" | "medium" | "high";
+  supporting_evidence:  ProvenanceEvidence[];
+  conflicting_evidence: ProvenanceEvidence[];
+  missing_evidence:     string[];
+  analyst_note:         string;
+};
+
 export type DecideResponse = {
   request_id: string;
   version: string;
@@ -64,6 +104,7 @@ export type DecideResponse = {
     }>;
     source_count: number;
   };
+  identity_assessment?: IdentityAssessment;
   temporal_state?: {
     is_first_observation:    boolean;
     observation_count:       number;
