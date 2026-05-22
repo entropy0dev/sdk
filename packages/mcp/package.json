@@ -1,6 +1,6 @@
 {
   "name": "@entropy0/mcp",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "mcpName": "io.github.entropy0dev/mcp",
   "description": "Entropy0 MCP server — source trust and URL safety tools for AI agents",
   "main": "dist/index.js",
