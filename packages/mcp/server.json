@@ -1,0 +1,17 @@
+{
+  "name": "io.github.entropy0dev/mcp",
+  "description": "Source trust and URL safety tools for AI agents — evaluates domains and URLs before ingestion and returns proceed/deny decisions with scores, reason codes, and fetch policy.",
+  "repository": {
+    "url": "https://github.com/entropy0dev/sdk",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@entropy0/mcp",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
