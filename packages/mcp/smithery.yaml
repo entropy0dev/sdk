@@ -1,0 +1,22 @@
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    required:
+      - apiKey
+    properties:
+      apiKey:
+        type: string
+        description: "Your Entropy0 API key (sk_ent0_xxxx). Get one at entropy0.ai"
+      baseUrl:
+        type: string
+        description: "Override the Entropy0 API base URL (optional)"
+  commandFunction: |-
+    (config) => ({
+      command: "npx",
+      args: ["-y", "@entropy0/mcp"],
+      env: {
+        ENTROPY0_API_KEY: config.apiKey,
+        ...(config.baseUrl ? { ENTROPY0_API_URL: config.baseUrl } : {})
+      }
+    })
