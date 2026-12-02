@@ -19,6 +19,77 @@ export type RecommendedAction =
   | "escalate_to_human"
   | "deny";
 
+export type McpVerdict = "proceed" | "deny" | "ask_human";
+
+/** One tool from a client-supplied MCP tools/list snapshot. */
+export type McpToolSnapshot = {
+  name: string;
+  description?: string;
+  inputSchema?: Record<string, unknown>;
+  annotations?: Record<string, unknown>;
+};
+
+export type McpDecideParams = {
+  url?: string;
+  /** Official MCP registry name, for example io.github.example/weather. */
+  name?: string;
+  /** Registry-qualified package, for example npm:@example/server or pypi:mcp-server-git. */
+  package?: string;
+  repository?: string;
+  tools?: McpToolSnapshot[];
+  policyProfile?: PolicyProfile;
+};
+
+export type McpPackageInfo = {
+  registry?: string;
+  name?: string;
+  created_at?: string | null;
+  maintainers?: unknown;
+};
+
+export type McpBlock = {
+  publisher_domain?: string | null;
+  package?: McpPackageInfo | null;
+  capabilities?: unknown[];
+  tools_hash?: string | null;
+  drift?: {
+    changed?: boolean;
+    previous_hash?: string | null;
+    last_seen_at?: string | null;
+  } | null;
+  registry_status?: string | null;
+};
+
+export type McpDecideResponse = {
+  request_id?: string;
+  version?: string;
+  target?: {
+    type?: string;
+    name?: string | null;
+    normalized?: string | null;
+    value?: string;
+  };
+  decision: {
+    recommended_action: RecommendedAction;
+    verdict?: McpVerdict | string;
+    action_confidence?: number;
+    reason?: string;
+    reason_codes?: string[];
+    publisher_action?: RecommendedAction;
+  };
+  scores?: DecideResponse["scores"];
+  mcp?: McpBlock | null;
+  validity?: {
+    evaluated_at?: string;
+    valid_until?: string;
+    ttl_seconds?: number;
+  };
+};
+
+export type McpDecideResult =
+  | { ok: true; response: McpDecideResponse }
+  | { ok: false; action: RecommendedAction; verdict: McpVerdict; errorMessage: string };
+
 export type FetchPolicy = {
   allow_fetch:       boolean;
   allow_credentials: boolean;

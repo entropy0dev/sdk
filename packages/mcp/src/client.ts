@@ -3,9 +3,13 @@ import type {
   InteractionKind,
   InteractionMode,
   InteractionSensitivity,
+  McpDecideParams,
+  McpDecideResponse,
+  McpDecideResult,
   PolicyProfile,
   RecommendedAction,
 } from "./types";
+import { isRecommendedAction, verdictFromAction } from "./verdict";
 
 export type FailMode = "sandbox" | "deny" | "proceed";
 
@@ -30,7 +34,7 @@ export function resolveFailMode(): FailMode {
 }
 
 const URL_PATTERN   = /https?:\/\/[^\s"']+/gi;
-const SECRET_PATTERN = /([Aa][Pp][Ii][-_]?[Kk]ey|[Tt]oken|[Bb]earer|[Ss]ecret)[^\s"',;]*/g;
+const SECRET_PATTERN = /(?:sk_ent0_[A-Za-z0-9_-]+|(?:[Aa][Pp][Ii][-_]?[Kk]ey|[Tt]oken|[Bb]earer|[Ss]ecret)[^\s"',;]*)/g;
 
 function sanitizeError(err: unknown): string {
   if (err instanceof Error && err.name === "AbortError") return "request timed out";
@@ -87,7 +91,64 @@ export function createClient(apiKey: string, baseUrl = "https://entropy0.ai/api"
     }
   }
 
-  return { decide, failMode };
+  async function decideMcp(params: McpDecideParams): Promise<McpDecideResult> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15_000);
+
+    try {
+      const res = await fetch(`${baseUrl}/v1/mcp/decide`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-API-Key": apiKey,
+        },
+        body: JSON.stringify({
+          url: params.url,
+          name: params.name,
+          package: params.package,
+          repository: params.repository,
+          policy: params.policyProfile ? { profile: params.policyProfile } : undefined,
+          tools: params.tools,
+        }),
+        signal: controller.signal,
+      });
+
+      if (!res.ok) {
+        const body   = await res.json().catch(() => ({ error: { message: res.statusText } }));
+        const rawMsg = (body as { error?: { message?: string } })?.error?.message ?? res.statusText;
+        const msg    = sanitizeError(new Error(String(rawMsg)));
+        return {
+          ok: false,
+          action: failMode,
+          verdict: verdictFromAction(failMode),
+          errorMessage: `API error ${res.status}: ${msg}`,
+        };
+      }
+
+      const response = await res.json() as McpDecideResponse;
+      if (!isRecommendedAction(response?.decision?.recommended_action)) {
+        return {
+          ok: false,
+          action: failMode,
+          verdict: verdictFromAction(failMode),
+          errorMessage: "API response missing decision",
+        };
+      }
+      return { ok: true, response };
+
+    } catch (err) {
+      return {
+        ok: false,
+        action: failMode,
+        verdict: verdictFromAction(failMode),
+        errorMessage: sanitizeError(err),
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  return { decide, decideMcp, failMode };
 }
 
 export type Entropy0Client = ReturnType<typeof createClient>;

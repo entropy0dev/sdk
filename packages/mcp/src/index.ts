@@ -1,11 +1,19 @@
 #!/usr/bin/env node
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { createServer } from "./server";
+import { runCheckCli } from "./cli";
 
 export { createServer } from "./server";
 export type { Entropy0Client, FailMode } from "./client";
-export type { DecideResponse, FetchPolicy, RecommendedAction } from "./types";
-export type { StableDecisionOutput } from "./format";
+export type {
+  DecideResponse,
+  FetchPolicy,
+  McpBlock,
+  McpDecideResponse,
+  McpVerdict,
+  RecommendedAction,
+} from "./types";
+export type { McpDecisionOutput, StableDecisionOutput } from "./format";
 
 function main() {
   const apiKey = process.env.ENTROPY0_API_KEY;
@@ -24,4 +32,16 @@ function main() {
   });
 }
 
-main();
+if (process.argv[2] === "check") {
+  runCheckCli(process.argv.slice(3)).then(
+    (code) => {
+      process.exit(code);
+    },
+    (err: unknown) => {
+      console.error(err instanceof Error ? err.message : String(err));
+      process.exit(2);
+    },
+  );
+} else {
+  main();
+}
