@@ -1,8 +1,8 @@
 {
   "name": "@entropy0/mcp",
-  "version": "0.1.5",
+  "version": "0.2.0",
   "mcpName": "io.github.entropy0dev/mcp",
-  "description": "Entropy0 MCP server — source trust and URL safety tools for AI agents",
+  "description": "Entropy0 MCP server — source trust, URL safety, and MCP server decisions for AI agents",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
@@ -17,7 +17,8 @@
   ],
   "scripts": {
     "build": "cross-env NODE_OPTIONS=--max-old-space-size=4096 tsup src/index.ts src/server.ts --format cjs --dts --outDir dist --clean",
-    "dev": "tsx src/index.ts"
+    "dev": "tsx src/index.ts",
+    "test": "node --import tsx --test --test-concurrency=1 test/mcp-config.test.ts test/verdict.test.ts test/cli.test.ts test/client-mcp.test.ts test/action.test.ts"
   },
   "keywords": [
     "mcp",

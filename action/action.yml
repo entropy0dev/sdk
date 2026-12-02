@@ -1,0 +1,99 @@
+name: Entropy0 MCP check
+description: >-
+  Evaluate MCP servers in a client config with Entropy0 and fail the job
+  when a verdict is deny. Does not launch or connect to those servers.
+author: Entropy0
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  config:
+    description: >-
+      Path to an MCP client config (mcpServers or servers map).
+      Relative paths are resolved from the workspace root.
+    required: true
+    default: mcp.json
+  api-key:
+    description: >-
+      Entropy0 API key. When omitted, ENTROPY0_API_KEY from the environment is used.
+    required: false
+    default: ""
+  fail-on:
+    description: >-
+      Fail the job on this verdict. deny (default) fails only on deny.
+      ask_human also fails on ask_human.
+    required: false
+    default: deny
+  profile:
+    description: >-
+      Policy profile passed to POST /api/v1/mcp/decide:
+      open, balanced, strict, or critical.
+    required: false
+    default: balanced
+  fail-mode:
+    description: >-
+      ENTROPY0_FAIL_MODE when the API cannot be reached: sandbox, deny, or proceed.
+      Leave empty to keep the current environment value (sandbox when unset).
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Check MCP servers with Entropy0
+      shell: bash
+      env:
+        INPUT_API_KEY: ${{ inputs.api-key }}
+        INPUT_FAIL_MODE: ${{ inputs.fail-mode }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_PROFILE: ${{ inputs.profile }}
+        ACTION_PATH: ${{ github.action_path }}
+        WORKSPACE: ${{ github.workspace }}
+      run: |
+        set -euo pipefail
+        export npm_config_update_notifier=false
+        export npm_config_fund=false
+
+        API_KEY="${INPUT_API_KEY:-}"
+        if [[ -z "$API_KEY" ]]; then
+          API_KEY="${ENTROPY0_API_KEY:-}"
+        fi
+        if [[ -z "$API_KEY" ]]; then
+          echo "Entropy0 API key is required. Pass api-key or set ENTROPY0_API_KEY." >&2
+          exit 2
+        fi
+        export ENTROPY0_API_KEY="$API_KEY"
+
+        if [[ -n "${INPUT_FAIL_MODE:-}" ]]; then
+          case "$INPUT_FAIL_MODE" in
+            sandbox|deny|proceed) export ENTROPY0_FAIL_MODE="$INPUT_FAIL_MODE" ;;
+            *)
+              echo "fail-mode must be sandbox, deny, or proceed." >&2
+              exit 2
+              ;;
+          esac
+        fi
+
+        if [[ "$INPUT_CONFIG" = /* || "$INPUT_CONFIG" =~ ^[A-Za-z]:[\\/] ]]; then
+          CONFIG_PATH="$INPUT_CONFIG"
+        else
+          CONFIG_PATH="${WORKSPACE%/}/$INPUT_CONFIG"
+        fi
+        if [[ ! -f "$CONFIG_PATH" ]]; then
+          echo "MCP config not found: $CONFIG_PATH" >&2
+          exit 2
+        fi
+
+        PKG="$(cd "$ACTION_PATH/../packages/mcp" && pwd)"
+        ENTRY="$PKG/src/run-check.ts"
+        if [[ ! -f "$ENTRY" ]]; then
+          echo "Could not find the Entropy0 MCP check CLI at $ENTRY." >&2
+          echo "Use entropy0dev/sdk/action from a commit that contains packages/mcp/src/run-check.ts." >&2
+          exit 2
+        fi
+
+        echo "Entropy0 MCP check: $CONFIG_PATH" >&2
+        cd "$(mktemp -d)"
+        npx --yes --loglevel=error tsx@4.22.0 "$ENTRY" "$CONFIG_PATH" --fail-on "$INPUT_FAIL_ON" --profile "$INPUT_PROFILE"
