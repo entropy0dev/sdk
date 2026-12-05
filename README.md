@@ -23,7 +23,7 @@ POST /v1/decide
 |---|---|---|
 | [`entropy0-langchain`](packages/langchain) | PyPI | LangChain tool — trust-gate URLs before agents fetch from them |
 | [`@entropy0/express`](packages/express) | npm | Express middleware — evaluate request targets through `/v1/decide` |
-| [`@entropy0/mcp`](packages/mcp) | npm | MCP server — source trust and URL safety tools for Claude Desktop, Cursor, Cline |
+| [`@entropy0/mcp`](packages/mcp) | npm | MCP server — source trust, URL safety, and MCP server decisions, plus a config check CLI and GitHub Action |
 
 ---
 
@@ -50,6 +50,17 @@ import { entropy0Guard } from "@entropy0/express";
 app.use(entropy0Guard({ apiKey: process.env.ENTROPY0_API_KEY! }));
 // Requests to flagged domains are blocked before your handlers run
 ```
+
+**MCP config check**
+
+`@entropy0/mcp` can decide whether an agent should connect to other MCP servers, and it can check a client config without starting them:
+
+```bash
+npx @entropy0/mcp check mcp.json
+npx @entropy0/mcp check mcp.json --fail-on ask_human
+```
+
+Stdio entries are scored from the package in `command`/`args`. Remote entries are scored from `url`. A `deny` verdict exits non-zero. The same check is available as a GitHub Action at [`action/`](action/action.yml). Details and the `entropy0_decide_mcp` tool are in [`packages/mcp/README.md`](packages/mcp/README.md).
 
 **Direct API**
 ```bash
